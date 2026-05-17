@@ -1,65 +1,156 @@
-import Image from "next/image";
+"use client";
+
+import { useEffect, useState } from "react";
 
 export default function Home() {
+  const [search, setSearch] = useState("");
+  const [pokemon, setPokemon] = useState(null);
+  const [isLoading, setIsLoading] = useState(false);
+  const [errorMessage, setErrorMessage] = useState("");
+
+  useEffect(() => {
+    if (!search.trim()) {
+      setPokemon(null);
+      setErrorMessage("");
+      return;
+    }
+
+    const fetchPokemon = async () => {
+      try {
+        setIsLoading(true);
+        setErrorMessage("");
+
+        const response = await fetch(
+          `https://pokeapi.co/api/v2/pokemon/${search.toLowerCase()}`
+        );
+
+        if (!response.ok) {
+          throw new Error("Pokémon not found!");
+        }
+
+        const data = await response.json();
+        setPokemon(data);
+      } catch (error) {
+        setPokemon(null);
+        setErrorMessage(error.message);
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    const timer = setTimeout(() => {
+      fetchPokemon();
+    }, 500);
+
+    return () => clearTimeout(timer);
+  }, [search]);
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.js file.
+    <main className="min-h-screen bg-gradient-to-br from-slate-950 via-black to-slate-900 text-white flex items-center justify-center p-6">
+
+      <div className="w-full max-w-4xl bg-white/10 backdrop-blur-lg border border-white/20 rounded-3xl p-8 shadow-2xl">
+
+        <div className="text-center mb-10">
+
+          <h1 className="text-5xl font-extrabold bg-gradient-to-r from-yellow-300 to-orange-500 bg-clip-text text-transparent">
+            Poké Searcher
           </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
+
+          <p className="text-gray-300 mt-4 text-lg">
+            Search Pokémon instantly
           </p>
+
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+
+        <div className="flex justify-center mb-8">
+
+          <input
+            type="text"
+            placeholder="Search Pokémon..."
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            className="w-full max-w-2xl px-6 py-4 rounded-2xl bg-slate-900 border border-gray-700 focus:outline-none focus:ring-2 focus:ring-yellow-400 text-lg"
+          />
+
         </div>
-      </main>
-    </div>
+
+        {isLoading && (
+          <div className="text-center py-10">
+            <p className="text-yellow-300 text-xl">
+              Loading Pokémon...
+            </p>
+          </div>
+        )}
+
+        {errorMessage && (
+          <div className="bg-red-500/20 border border-red-500 text-red-300 text-center p-4 rounded-2xl">
+            {errorMessage}
+          </div>
+        )}
+
+        {pokemon && !isLoading && (
+
+          <div className="bg-slate-900/70 border border-gray-700 rounded-3xl p-8">
+
+            <div className="flex flex-col md:flex-row items-center gap-10">
+
+              <div className="bg-gradient-to-br from-yellow-400 to-orange-500 p-6 rounded-full">
+
+                <img
+                  src={
+                    pokemon.sprites.other["official-artwork"]
+                      .front_default
+                  }
+                  alt={pokemon.name}
+                  className="w-64 h-64 object-contain"
+                />
+
+              </div>
+
+              <div className="flex-1 text-center md:text-left">
+
+                <h2 className="text-5xl font-bold capitalize">
+                  {pokemon.name}
+                </h2>
+
+                <div className="grid grid-cols-2 gap-5 mt-8">
+
+                  <div className="bg-slate-800 p-5 rounded-2xl text-center">
+
+                    <h3 className="text-3xl font-bold text-yellow-400">
+                      {pokemon.height}
+                    </h3>
+
+                    <p className="text-gray-400">
+                      Height
+                    </p>
+
+                  </div>
+
+                  <div className="bg-slate-800 p-5 rounded-2xl text-center">
+
+                    <h3 className="text-3xl font-bold text-yellow-400">
+                      {pokemon.weight}
+                    </h3>
+
+                    <p className="text-gray-400">
+                      Weight
+                    </p>
+
+                  </div>
+
+                </div>
+
+              </div>
+
+            </div>
+
+          </div>
+
+        )}
+
+      </div>
+
+    </main>
   );
 }
